@@ -77,6 +77,7 @@ const refreshButton = document.getElementById("refreshButton");
 
 
 let currentAddress = "";
+let activeRequestId = 0;
 
 
 function isValidEvmAddress(address) {
@@ -660,6 +661,8 @@ function renderAllocation(assets, totalUsd) {
 
 async function loadPortfolio() {
 
+  const requestId = ++activeRequestId;
+
   clearError();
 
   inputError.textContent = "";
@@ -726,6 +729,9 @@ async function loadPortfolio() {
 
     ]);
 
+    if (requestId !== activeRequestId) {
+      return;
+    }
 
     nativeBalance.textContent =
       `${formatNumber(balance)} ${network.symbol}`;
@@ -737,9 +743,13 @@ async function loadPortfolio() {
 
     const nativePrice =
       await getNativePrice(
+        address,
         network
       );
 
+    if (requestId !== activeRequestId) {
+      return;
+    }
 
     renderAssets(
       tokens,
@@ -753,6 +763,10 @@ async function loadPortfolio() {
 
 
   } catch (error) {
+
+    if (requestId !== activeRequestId) {
+      return;
+    }
 
     console.error(error);
 
@@ -770,14 +784,16 @@ async function loadPortfolio() {
 
   } finally {
 
-    setLoading(false);
+    if (requestId === activeRequestId) {
+      setLoading(false);
+    }
 
   }
 
 }
 
 
-async function getNativePrice(network) {
+async function getNativePrice(address, network) {
 
   /*
    * Blockscout may provide native token
@@ -790,7 +806,7 @@ async function getNativePrice(network) {
   try {
 
     const url =
-      `${network.api}/addresses/${currentAddress}`;
+      `${network.api}/addresses/${address}`;
 
     const data =
       await fetchJson(url);
