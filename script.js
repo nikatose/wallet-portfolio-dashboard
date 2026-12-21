@@ -729,6 +729,9 @@ async function loadPortfolio() {
 
     ]);
 
+    if (requestId !== activeRequestId) {
+      return;
+    }
 
     nativeBalance.textContent =
       `${formatNumber(balance)} ${network.symbol}`;
